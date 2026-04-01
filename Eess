@@ -1,0 +1,179 @@
+--// LocalScript → StarterPlayerScripts
+
+local Players          = game:GetService("Players")
+local StarterGui       = game:GetService("StarterGui")
+local TweenService     = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player    = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- UI
+local sg = Instance.new("ScreenGui")
+sg.Name = "OGBlockUI"
+sg.ResetOnSpawn = false
+sg.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 220, 0, 150)
+main.Position = UDim2.new(0.5, -110, 0.5, -75)
+main.BackgroundColor3 = Color3.fromRGB(18,18,22)
+main.Parent = sg
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
+
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1,0,0,34)
+titleBar.BackgroundTransparency = 1
+titleBar.Parent = main
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,1,0)
+title.BackgroundTransparency = 1
+title.Text = "OG BLOCK"
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.fromRGB(255,221,85)
+title.TextSize = 20
+title.Parent = titleBar
+
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0.88,0,0,54)
+btn.Position = UDim2.new(0.06,0,0,62)
+btn.BackgroundColor3 = Color3.fromRGB(255,190,40)
+btn.Text = "OG BLOCK"
+btn.Font = Enum.Font.GothamBlack
+btn.TextSize = 26
+btn.Parent = main
+
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
+
+-- Drag
+local dragging, dragStart, startPos
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+	dragging = true
+	dragStart = input.Position
+	startPos = main.Position
+
+	input.Changed:Connect(function()
+		if input.UserInputState == Enum.UserInputState.End then
+			dragging = false
+		end
+	end)
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if not dragging then return end
+	if input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+
+	local delta = input.Position - dragStart
+	main.Position = UDim2.new(
+		startPos.X.Scale, startPos.X.Offset + delta.X,
+		startPos.Y.Scale, startPos.Y.Offset + delta.Y
+	)
+end)
+
+-- Notification
+local function notify(text)
+	pcall(function()
+		StarterGui:SetCore("SendNotification", {
+			Title = "OG Block",
+			Text = text,
+			Duration = 5,
+		})
+	end)
+end
+
+-- 🧠 SPAWN BRAINROT
+local function spawnBrainrot(parent)
+	local model = Instance.new("Model")
+	model.Name = "OGBrainrot"
+	model.Parent = workspace
+
+	local pos = parent:GetPivot().Position
+
+	local head = Instance.new("Part")
+	head.Size = Vector3.new(2,2,2)
+	head.Position = pos + Vector3.new(0,3,0)
+	head.Anchored = true
+	head.Color = Color3.fromRGB(255,220,180)
+	head.Parent = model
+
+	local face = Instance.new("Decal")
+	face.Texture = "rbxassetid://7074764"
+	face.Face = Enum.NormalId.Front
+	face.Parent = head
+
+	local tongue = Instance.new("Part")
+	tongue.Size = Vector3.new(0.5,1,0.5)
+	tongue.Position = head.Position - Vector3.new(0,1,1)
+	tongue.Anchored = true
+	tongue.Color = Color3.fromRGB(255,0,0)
+	tongue.Parent = model
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255,0,0)
+	light.Brightness = 2
+	light.Range = 10
+	light.Parent = head
+end
+
+-- Inject Logic
+local alreadyInjected = false
+
+local function tryMakeOG(block)
+	if not block:IsA("TextLabel") then return false end
+	
+	local parent = block.Parent
+	if not parent then return false end
+	
+	local display = parent:FindFirstChild("DisplayName")
+	if not (display and display:IsA("TextLabel") and display.Text == "Lucky Block") then
+		return false
+	end
+	
+	if block.Text == "Secret" then
+		block.Text = "OG"
+
+		if not parent:FindFirstChild("SpawnedBrainrot") then
+			local tag = Instance.new("BoolValue")
+			tag.Name = "SpawnedBrainrot"
+			tag.Parent = parent
+
+			spawnBrainrot(parent)
+		end
+
+		return true
+	end
+	
+	return false
+end
+
+local function injectNow()
+	if alreadyInjected then
+		notify("Already injected!")
+		return
+	end
+	
+	for _, v in ipairs(game:GetDescendants()) do
+		tryMakeOG(v)
+	end
+	
+	game.DescendantAdded:Connect(function(child)
+		tryMakeOG(child)
+	end)
+	
+	alreadyInjected = true
+	notify("Injected successfully!")
+end
+
+-- Button
+btn.Activated:Connect(function()
+	btn.Text = "Injecting..."
+	task.wait(1)
+	injectNow()
+	btn.Text = "OG BLOCK"
+end)
+
+notify("UI Loaded • Click button")
